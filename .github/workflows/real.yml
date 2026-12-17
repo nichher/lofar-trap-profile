@@ -1,0 +1,50 @@
+name: TraP on real LoTSS-DR2 sky, original vs vectorised (free GitHub runner)
+on:
+  push:
+    branches: [main]
+    paths: [real_series.py, fast/**, .github/workflows/real.yml, trap_config.toml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        field:
+          - {name: hetdex, ra: "11:30:00", dec: "+52:00:00"}
+          - {name: lockman, ra: "10:47:00", dec: "+58:05:00"}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install --quiet trap==1.4.0 astropy
+      - name: Real sky series
+        run: python3 real_series.py out/imgs --ra "${{ matrix.field.ra }}" --dec "${{ matrix.field.dec }}" --size 120 --n 20 --extra-noise 3.0
+      - name: Original vs vectorised (4 threads each, same images)
+        run: |
+          sed 's/^nr_threads = .*/nr_threads = 4/' trap_config.toml > out/cfg.toml
+          for v in orig fast; do
+            if [ $v = orig ]; then CMD=trap-run; else CMD="python3 fast/trap_run_fast.py"; fi
+            s=$(date +%s.%N)
+            $CMD --config_file out/cfg.toml --input_images "out/imgs/img_*.fits" --db_backend sqlite \
+                 --db_name out/$v.db --db_overwrite --log_dir out/log_$v > out/run_$v.log 2>&1 || echo "$v failed"
+            echo "$v $(python3 -c "import time;print(round(time.time()-$s,1))") s" | tee -a out/timing.txt
+          done
+          python3 -c "
+          import sqlite3
+          for v in ('orig','fast'):
+              c=sqlite3.connect(f'out/{v}.db')
+              print(v, {t: c.execute(f'select count(*) from {t}').fetchone()[0] for t in ('images','extracted_sources','variability')})
+          " | tee -a out/timing.txt
+          python3 fast/compare_db.py out/orig.db out/fast.db | tee -a out/timing.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: real-${{ matrix.field.name }}
+          path: |
+            out/timing.txt
+            out/run_*.log
+          retention-days: 30
