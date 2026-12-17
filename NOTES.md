@@ -17,3 +17,16 @@
 3. trap-run without a config file: max_nr_consecutive_force_fits defaults to None in the CLI and run.main multiplies
    it -> TypeError: 'NoneType' * int. Needs a default or a clear required-argument error.
 (Typos in help text: "theads", "consrvative", "accross", "observaion", "Widht".)
+
+## Vectorised update_varmetrics_iterative (fast/varmetrics_vec.py), 2026-12-17
+Drop-in replacement installed by fast/trap_run_fast.py. Same arithmetic in the same order, done for all of an image's
+sources at once (one src_id -> row lookup instead of a boolean mask over the whole table per source); falls back to
+the original loop when an image holds the same src_id twice or the table holds a (src_id, band) twice.
+- Same synthetic set (20 x 2048^2, 3,000 sources, 2 threads, SQLite), one run each:
+  original 257.6 s, vectorised 38.0 s -> 6.8x faster end to end.
+- Output (fast/compare_db.py): images and extracted_sources identical; variability table identical to within a
+  relative 1.2e-10 (floating-point rounding).
+- The gain is larger than the 61% profile share suggested (Amdahl limit ~2.6x): the per-source pandas loop held the
+  GIL and stalled the image-reading and source-finding threads too.
+Still to do: repeat runs for timing spread, larger source counts, the multi-band case, and a test that exercises the
+fallback; then propose it upstream (git.astron.nl/RD/trap) with these numbers.

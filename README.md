@@ -11,7 +11,6 @@ PyPI, using synthetic radio image series so the runs are reproducible and need n
 - `NOTES.md` — findings so far: where the time goes and the bugs found.
 - `profiles/` — raw py-spy output of the first run (20 × 2048², 3,000 sources, 2 threads).
 
-First result: ~61% of active time is in `post_processing.update_varmetrics_iterative` (a per-source `iterrows` loop
-with boolean-mask `.loc` lookups), so the first speed-up is vectorising that in pandas/numpy, not a C or GPU port.
+First result: ~61% of active time was in `post_processing.update_varmetrics_iterative`. A vectorised drop-in (`fast/`) makes the whole run **6.8× faster** (257.6 s → 38.0 s on 20 × 2048² images, 3,000 sources) with identical output (relative difference ≤ 1.2e-10).
 
 Not affiliated with ASTRON or the LOFAR Transients Key Science Project.
