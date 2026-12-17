@@ -1,0 +1,27 @@
+name: profile TraP (free GitHub runner)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: pip install --quiet trap==1.4.0 py-spy astropy
+      - run: OUT=out ./profile.sh 20 2048 3000 4
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: trap-profile
+          path: |
+            out/summary.txt
+            out/run.log
+            out/time.log
+            out/pyspy.raw
+          retention-days: 30

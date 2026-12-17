@@ -1,0 +1,20 @@
+[general]
+nr_threads = 2
+[image]
+rms_min = 0.0
+rms_max = 1.0
+reduction_factor_for_rms = 4
+[extraction]
+detection_threshold = 8.0
+analysis_threshold = 3.0
+max_nr_consecutive_force_fits = 5
+im_margin = 10
+im_radius = 1500
+im_back_size_x = 64
+im_back_size_y = 64
+force_beam = true
+deblend_nthresh = 0
+ew_sys_err = 1.0
+ns_sys_err = 1.0
+[association]
+de_ruiter_r_max = 5.68
